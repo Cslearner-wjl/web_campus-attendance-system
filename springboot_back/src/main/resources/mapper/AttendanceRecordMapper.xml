@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.attendance.mapper.AttendanceRecordMapper">
+
+    <resultMap id="AttendanceRecordVOMap" type="com.example.attendance.vo.AttendanceRecordVO">
+        <id property="id" column="id"/>
+        <result property="taskId" column="task_id"/>
+        <result property="studentId" column="student_id"/>
+        <result property="username" column="username"/>
+        <result property="realName" column="real_name"/>
+        <result property="studentNo" column="student_no"/>
+        <result property="status" column="status"/>
+        <result property="signType" column="sign_type"/>
+        <result property="signTime" column="sign_time"/>
+        <result property="signIp" column="sign_ip"/>
+        <result property="signLocation" column="sign_location"/>
+        <result property="signDevice" column="sign_device"/>
+        <result property="remark" column="remark"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <insert id="batchInsertPendingRecords">
+        INSERT INTO attendance_record (
+            task_id,
+            student_id,
+            status,
+            sign_type
+        ) VALUES
+        <foreach collection="studentIds" item="studentId" separator=",">
+            (
+                #{taskId},
+                #{studentId},
+                'PENDING',
+                'NULL'
+            )
+        </foreach>
+    </insert>
+
+    <select id="countByTaskIdAndStudentId" resultType="int">
+        SELECT COUNT(*)
+        FROM attendance_record
+        WHERE task_id = #{taskId}
+          AND student_id = #{studentId}
+    </select>
+
+    <sql id="AttendanceRecordVOColumns">
+        ar.id,
+        ar.task_id,
+        ar.student_id,
+        u.username,
+        u.real_name,
+        u.student_no,
+        ar.status,
+        ar.sign_type,
+        ar.sign_time,
+        ar.sign_ip,
+        ar.sign_location,
+        ar.sign_device,
+        ar.remark,
+        ar.create_time,
+        ar.update_time
+    </sql>
+
+    <select id="selectByTaskIdAndStudentId" resultMap="AttendanceRecordVOMap">
+        SELECT
+            <include refid="AttendanceRecordVOColumns"/>
+        FROM attendance_record ar
+        INNER JOIN sys_user u ON u.id = ar.student_id
+        WHERE ar.task_id = #{taskId}
+          AND ar.student_id = #{studentId}
+        LIMIT 1
+    </select>
+
+    <select id="selectById" resultMap="AttendanceRecordVOMap">
+        SELECT
+            <include refid="AttendanceRecordVOColumns"/>
+        FROM attendance_record ar
+        INNER JOIN sys_user u ON u.id = ar.student_id
+        WHERE ar.id = #{id}
+        LIMIT 1
+    </select>
+
+    <select id="selectByTaskId" resultMap="AttendanceRecordVOMap">
+        SELECT
+            <include refid="AttendanceRecordVOColumns"/>
+        FROM attendance_record ar
+        INNER JOIN sys_user u ON u.id = ar.student_id
+        WHERE ar.task_id = #{taskId}
+        <if test="studentId != null">
+            AND ar.student_id = #{studentId}
+        </if>
+        ORDER BY ar.id ASC
+    </select>
+
+    <update id="signPendingRecord">
+        UPDATE attendance_record
+        SET status = 'SIGNED',
+            sign_type = 'NORMAL',
+            sign_time = NOW(),
+            sign_ip = #{signIp},
+            sign_location = #{signLocation},
+            sign_device = #{signDevice}
+        WHERE id = #{id}
+          AND status = 'PENDING'
+          AND sign_type = 'NULL'
+    </update>
+
+    <update id="settleTimeoutUnsigned">
+        UPDATE attendance_record
+        SET status = 'TIMEOUT_UNSIGNED',
+            sign_type = 'NULL'
+        WHERE task_id = #{taskId}
+          AND status = 'PENDING'
+          AND sign_type = 'NULL'
+    </update>
+
+    <update id="approveMakeupRecord">
+        UPDATE attendance_record
+        SET status = 'SIGNED',
+            sign_type = 'MAKEUP',
+            sign_time = NOW()
+        WHERE id = #{id}
+          AND status = 'TIMEOUT_UNSIGNED'
+          AND sign_type = 'NULL'
+    </update>
+</mapper>

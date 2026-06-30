@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.attendance.mapper.AttendanceTaskMapper">
+
+    <resultMap id="AttendanceTaskMap" type="com.example.attendance.entity.AttendanceTask">
+        <id property="id" column="id"/>
+        <result property="classId" column="class_id"/>
+        <result property="title" column="title"/>
+        <result property="description" column="description"/>
+        <result property="startTime" column="start_time"/>
+        <result property="endTime" column="end_time"/>
+        <result property="status" column="status"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="cancelReason" column="cancel_reason"/>
+        <result property="cancelTime" column="cancel_time"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <resultMap id="AttendanceTaskVOMap" type="com.example.attendance.vo.AttendanceTaskVO">
+        <id property="id" column="id"/>
+        <result property="classId" column="class_id"/>
+        <result property="className" column="class_name"/>
+        <result property="title" column="title"/>
+        <result property="description" column="description"/>
+        <result property="startTime" column="start_time"/>
+        <result property="endTime" column="end_time"/>
+        <result property="status" column="status"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="creatorName" column="creator_name"/>
+        <result property="cancelReason" column="cancel_reason"/>
+        <result property="cancelTime" column="cancel_time"/>
+        <result property="totalCount" column="total_count"/>
+        <result property="pendingCount" column="pending_count"/>
+        <result property="signedCount" column="signed_count"/>
+        <result property="timeoutUnsignedCount" column="timeout_unsigned_count"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="TaskFilter">
+        <where>
+            <if test="query != null and query.title != null and query.title != ''">
+                AND t.title LIKE CONCAT('%', #{query.title}, '%')
+            </if>
+            <if test="query != null and query.classId != null">
+                AND t.class_id = #{query.classId}
+            </if>
+            <if test="query != null and query.status != null and query.status != ''">
+                AND t.status = #{query.status}
+            </if>
+            <if test="currentRoleCode == 'TEACHER'">
+                AND c.teacher_id = #{currentUserId}
+            </if>
+            <if test="currentRoleCode == 'STUDENT'">
+                AND EXISTS (
+                    SELECT 1
+                    FROM attendance_record sr
+                    WHERE sr.task_id = t.id
+                      AND sr.student_id = #{currentUserId}
+                )
+            </if>
+        </where>
+    </sql>
+
+    <sql id="TaskVOColumns">
+        t.id,
+        t.class_id,
+        c.class_name,
+        t.title,
+        t.description,
+        t.start_time,
+        t.end_time,
+        t.status,
+        t.created_by,
+        creator.real_name AS creator_name,
+        t.cancel_reason,
+        t.cancel_time,
+        COUNT(ar.id) AS total_count,
+        COALESCE(SUM(CASE WHEN ar.status = 'PENDING' THEN 1 ELSE 0 END), 0) AS pending_count,
+        COALESCE(SUM(CASE WHEN ar.status = 'SIGNED' THEN 1 ELSE 0 END), 0) AS signed_count,
+        COALESCE(SUM(CASE WHEN ar.status = 'TIMEOUT_UNSIGNED' THEN 1 ELSE 0 END), 0) AS timeout_unsigned_count,
+        t.create_time,
+        t.update_time
+    </sql>
+
+    <sql id="TaskGroupBy">
+        t.id,
+        t.class_id,
+        c.class_name,
+        t.title,
+        t.description,
+        t.start_time,
+        t.end_time,
+        t.status,
+        t.created_by,
+        creator.real_name,
+        t.cancel_reason,
+        t.cancel_time,
+        t.create_time,
+        t.update_time
+    </sql>
+
+    <select id="selectById" resultMap="AttendanceTaskMap">
+        SELECT
+            id,
+            class_id,
+            title,
+            description,
+            start_time,
+            end_time,
+            status,
+            created_by,
+            cancel_reason,
+            cancel_time,
+            create_time,
+            update_time
+        FROM attendance_task
+        WHERE id = #{id}
+        LIMIT 1
+    </select>
+
+    <select id="selectDetailById" resultMap="AttendanceTaskVOMap">
+        SELECT
+            <include refid="TaskVOColumns"/>
+        FROM attendance_task t
+        INNER JOIN class_info c ON c.id = t.class_id
+        INNER JOIN sys_user creator ON creator.id = t.created_by
+        LEFT JOIN attendance_record ar ON ar.task_id = t.id
+        WHERE t.id = #{id}
+        GROUP BY
+            <include refid="TaskGroupBy"/>
+        LIMIT 1
+    </select>
+
+    <select id="selectPage" resultMap="AttendanceTaskVOMap">
+        SELECT
+            <include refid="TaskVOColumns"/>
+        FROM attendance_task t
+        INNER JOIN class_info c ON c.id = t.class_id
+        INNER JOIN sys_user creator ON creator.id = t.created_by
+        LEFT JOIN attendance_record ar ON ar.task_id = t.id
+        <include refid="TaskFilter"/>
+        GROUP BY
+            <include refid="TaskGroupBy"/>
+        ORDER BY t.start_time DESC, t.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        FROM attendance_task t
+        INNER JOIN class_info c ON c.id = t.class_id
+        INNER JOIN sys_user creator ON creator.id = t.created_by
+        <include refid="TaskFilter"/>
+    </select>
+
+    <insert id="insertTask" parameterType="com.example.attendance.entity.AttendanceTask" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO attendance_task (
+            class_id,
+            title,
+            description,
+            start_time,
+            end_time,
+            status,
+            created_by
+        ) VALUES (
+            #{classId},
+            #{title},
+            #{description},
+            #{startTime},
+            #{endTime},
+            'NORMAL',
+            #{createdBy}
+        )
+    </insert>
+
+    <update id="updateTask" parameterType="com.example.attendance.entity.AttendanceTask">
+        UPDATE attendance_task
+        SET
+            title = #{title},
+            description = #{description},
+            start_time = #{startTime},
+            end_time = #{endTime}
+        WHERE id = #{id}
+    </update>
+
+    <update id="cancelTask">
+        UPDATE attendance_task
+        SET
+            status = 'CANCELLED',
+            cancel_reason = #{cancelReason},
+            cancel_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectActiveStudentIdsByClassId" resultType="long">
+        SELECT cm.student_id
+        FROM class_member cm
+        INNER JOIN sys_user u ON u.id = cm.student_id
+        INNER JOIN sys_role r ON r.id = u.role_id
+        WHERE cm.class_id = #{classId}
+          AND cm.status = 1
+          AND u.status = 1
+          AND r.role_code = 'STUDENT'
+        ORDER BY cm.id ASC
+    </select>
+</mapper>

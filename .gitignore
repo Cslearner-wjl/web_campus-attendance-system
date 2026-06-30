@@ -1,0 +1,20 @@
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Backend build output
+springboot_back/target/
+
+# Frontend dependencies and build output
+vue_front/node_modules/
+vue_front/dist/
+
+# Logs and local environment
+*.log
+*.tmp
+.env
+.env.*
+!.env.example
+

@@ -1,0 +1,314 @@
+:root {
+  --app-primary: #ffec8e;
+  --app-primary-soft: #fff4b8;
+  --app-primary-dark: #d9b94e;
+  --app-bg: #fcf5d2;
+  --app-bg-soft: #fff9e6;
+  --app-secondary: #c0e3f5;
+  --app-secondary-soft: #e3f3fa;
+  --app-secondary-dark: #7fafc9;
+  --app-surface: #ffffff;
+  --app-surface-warm: #fffdf4;
+  --app-surface-blue: #f3fafd;
+  --app-border: #e8dfcb;
+  --app-border-soft: #f1e9d6;
+  --app-divider: #e4d9bf;
+  --app-text: #3f3a34;
+  --app-text-secondary: #5f584e;
+  --app-muted: #8a8174;
+  --app-faint: #b6aa98;
+  --app-success: #a8c4a2;
+  --app-success-soft: #eaf3e7;
+  --app-warning: #e7c97d;
+  --app-warning-soft: #fff4d6;
+  --app-danger: #d7a1a1;
+  --app-danger-soft: #f9eaea;
+  --app-info: #9fbed0;
+  --app-info-soft: #eaf4fa;
+  --app-neutral: #bdb3a3;
+  --app-neutral-soft: #f3eee3;
+  --app-radius-sm: 8px;
+  --app-radius-md: 12px;
+  --app-radius-lg: 18px;
+  --app-radius-xl: 24px;
+  --app-shadow-soft: 0 4px 16px rgb(63 58 52 / 0.06);
+  --app-shadow-medium: 0 8px 24px rgb(63 58 52 / 0.08);
+  --app-shadow-primary: 0 6px 16px rgb(217 185 78 / 0.22);
+  --el-color-primary: #d9b94e;
+  --el-color-primary-light-3: #e7c97d;
+  --el-color-primary-light-5: #ffec8e;
+  --el-color-primary-light-7: #fff4b8;
+  --el-color-primary-light-9: #fff9e6;
+  --el-color-primary-dark-2: #8a6a24;
+  --el-text-color-primary: #3f3a34;
+  --el-text-color-regular: #5f584e;
+  --el-text-color-secondary: #8a8174;
+  --el-border-color: #e8dfcb;
+  --el-border-color-light: #f1e9d6;
+  --el-fill-color-light: #fff9e6;
+  font-family:
+    Inter,
+    "PingFang SC",
+    "Microsoft YaHei",
+    "Noto Sans SC",
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--app-text);
+  background:
+    radial-gradient(circle at 12% 8%, rgb(192 227 245 / 0.42), transparent 28%),
+    linear-gradient(180deg, var(--app-bg-soft), var(--app-bg));
+  font-family:
+    Inter,
+    "PingFang SC",
+    "Microsoft YaHei",
+    "Noto Sans SC",
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.surface {
+  border: 1px solid var(--app-border-soft);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface-warm);
+  box-shadow: var(--app-shadow-soft);
+}
+
+.filter-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(160px, 1fr)) auto;
+  gap: 12px;
+  align-items: end;
+  padding: 16px;
+}
+
+.table-card {
+  overflow: hidden;
+  padding: 4px 16px 16px;
+}
+
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  color: var(--app-text);
+}
+
+.pagination-row {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 16px;
+}
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.two-column {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+  gap: 16px;
+}
+
+.drawer-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 16px;
+}
+
+.muted {
+  color: var(--app-muted);
+}
+
+.mono {
+  font-family: "Consolas", "SFMono-Regular", monospace;
+}
+
+.danger-text {
+  color: #9d4e4e;
+}
+
+.success-text {
+  color: #547a4f;
+}
+
+.warning-text {
+  color: #8a6a24;
+}
+
+.el-button {
+  border-radius: var(--app-radius-sm);
+  font-weight: 600;
+  transition: all 160ms ease;
+}
+
+.el-button:active {
+  transform: scale(0.98);
+}
+
+.el-button--primary {
+  border-color: var(--app-primary-dark);
+  color: var(--app-text);
+  background: var(--app-primary);
+  box-shadow: var(--app-shadow-primary);
+}
+
+.el-button--primary:hover,
+.el-button--primary:focus {
+  border-color: var(--app-primary-dark);
+  color: var(--app-text);
+  background: #ffe675;
+}
+
+.el-button--primary.is-disabled,
+.el-button--primary.is-disabled:hover {
+  border-color: var(--app-border);
+  color: var(--app-faint);
+  background: var(--app-neutral-soft);
+  box-shadow: none;
+}
+
+.el-button.is-text {
+  border-color: transparent;
+  color: var(--app-secondary-dark);
+  background: transparent;
+  box-shadow: none;
+}
+
+.el-button.is-text:hover {
+  border-color: transparent;
+  color: var(--app-text);
+  background: var(--app-primary-soft);
+}
+
+.el-button--danger {
+  border-color: var(--app-danger);
+  color: #9d4e4e;
+  background: var(--app-danger-soft);
+}
+
+.el-button--danger:hover,
+.el-button--danger:focus {
+  border-color: #c98686;
+  color: #8d3d3d;
+  background: #f7dddd;
+}
+
+.el-input__wrapper,
+.el-select__wrapper,
+.el-textarea__inner,
+.el-date-editor.el-input__wrapper {
+  border-radius: var(--app-radius-sm);
+  background: var(--app-surface);
+  box-shadow: 0 0 0 1px var(--app-border) inset;
+  transition: all 160ms ease;
+}
+
+.el-input__wrapper:hover,
+.el-select__wrapper:hover,
+.el-textarea__inner:hover {
+  box-shadow: 0 0 0 1px var(--app-secondary-dark) inset;
+}
+
+.el-input__wrapper.is-focus,
+.el-select__wrapper.is-focused,
+.el-textarea__inner:focus {
+  box-shadow:
+    0 0 0 1px var(--app-secondary-dark) inset,
+    0 0 0 3px rgb(192 227 245 / 0.55);
+}
+
+.el-table {
+  --el-table-header-bg-color: var(--app-secondary-soft);
+  --el-table-header-text-color: var(--app-text);
+  --el-table-row-hover-bg-color: var(--app-bg-soft);
+  --el-table-border-color: var(--app-border-soft);
+  color: var(--app-text-secondary);
+  border-radius: var(--app-radius-md);
+  font-size: 14px;
+}
+
+.el-table th.el-table__cell {
+  font-weight: 600;
+}
+
+.el-table .el-table__empty-text {
+  color: var(--app-muted);
+}
+
+.el-card {
+  border-color: var(--app-border-soft);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface-warm);
+}
+
+.el-dialog {
+  max-width: calc(100vw - 48px);
+  border-radius: var(--app-radius-lg);
+}
+
+.el-dialog__body {
+  overflow: hidden;
+}
+
+@media (max-width: 1100px) {
+  .filter-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .metric-grid,
+  .two-column {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .el-dialog {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px);
+  }
+
+  .filter-bar,
+  .metric-grid,
+  .two-column {
+    grid-template-columns: 1fr;
+  }
+
+  .table-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .pagination-row {
+    justify-content: center;
+  }
+}

@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.attendance.mapper.StatisticsMapper">
+
+    <resultMap id="TaskStatisticsMap" type="com.example.attendance.vo.TaskStatisticsVO">
+        <id property="taskId" column="task_id"/>
+        <result property="taskTitle" column="task_title"/>
+        <result property="classId" column="class_id"/>
+        <result property="className" column="class_name"/>
+        <result property="totalCount" column="total_count"/>
+        <result property="signedCount" column="signed_count"/>
+        <result property="pendingCount" column="pending_count"/>
+        <result property="timeoutUnsignedCount" column="timeout_unsigned_count"/>
+        <result property="normalCount" column="normal_count"/>
+        <result property="makeupCount" column="makeup_count"/>
+        <result property="attendanceRate" column="attendance_rate"/>
+    </resultMap>
+
+    <resultMap id="ClassStatisticsMap" type="com.example.attendance.vo.ClassStatisticsVO">
+        <id property="classId" column="class_id"/>
+        <result property="className" column="class_name"/>
+        <result property="classCode" column="class_code"/>
+        <result property="teacherId" column="teacher_id"/>
+        <result property="teacherName" column="teacher_name"/>
+        <result property="taskCount" column="task_count"/>
+        <result property="totalCount" column="total_count"/>
+        <result property="signedCount" column="signed_count"/>
+        <result property="pendingCount" column="pending_count"/>
+        <result property="timeoutUnsignedCount" column="timeout_unsigned_count"/>
+        <result property="normalCount" column="normal_count"/>
+        <result property="makeupCount" column="makeup_count"/>
+        <result property="attendanceRate" column="attendance_rate"/>
+    </resultMap>
+
+    <resultMap id="StudentStatisticsMap" type="com.example.attendance.vo.StudentStatisticsVO">
+        <id property="studentId" column="student_id"/>
+        <result property="username" column="username"/>
+        <result property="realName" column="real_name"/>
+        <result property="studentNo" column="student_no"/>
+        <result property="totalCount" column="total_count"/>
+        <result property="signedCount" column="signed_count"/>
+        <result property="pendingCount" column="pending_count"/>
+        <result property="timeoutUnsignedCount" column="timeout_unsigned_count"/>
+        <result property="normalCount" column="normal_count"/>
+        <result property="makeupCount" column="makeup_count"/>
+        <result property="attendanceRate" column="attendance_rate"/>
+    </resultMap>
+
+    <resultMap id="StudentAttendanceDetailMap" type="com.example.attendance.vo.StudentAttendanceDetailVO">
+        <id property="recordId" column="record_id"/>
+        <result property="taskId" column="task_id"/>
+        <result property="taskTitle" column="task_title"/>
+        <result property="classId" column="class_id"/>
+        <result property="className" column="class_name"/>
+        <result property="startTime" column="start_time"/>
+        <result property="endTime" column="end_time"/>
+        <result property="recordStatus" column="record_status"/>
+        <result property="signType" column="sign_type"/>
+        <result property="signTime" column="sign_time"/>
+    </resultMap>
+
+    <resultMap id="ChartItemMap" type="com.example.attendance.vo.ChartItemVO">
+        <result property="name" column="name"/>
+        <result property="value" column="value"/>
+    </resultMap>
+
+    <sql id="RoleTaskFilter">
+        <if test="currentRoleCode == 'TEACHER'">
+            AND c.teacher_id = #{currentUserId}
+        </if>
+    </sql>
+
+    <select id="selectTaskStatistics" resultMap="TaskStatisticsMap">
+        SELECT
+            t.id AS task_id,
+            t.title AS task_title,
+            t.class_id,
+            c.class_name,
+            CAST(COUNT(ar.id) AS SIGNED) AS total_count,
+            CAST(COALESCE(SUM(CASE WHEN ar.status = 'SIGNED' THEN 1 ELSE 0 END), 0) AS SIGNED) AS signed_count,
+            CAST(COALESCE(SUM(CASE WHEN ar.status = 'PENDING' THEN 1 ELSE 0 END), 0) AS SIGNED) AS pending_count,
+            CAST(COALESCE(SUM(CASE WHEN ar.status = 'TIMEOUT_UNSIGNED' THEN 1 ELSE 0 END), 0) AS SIGNED) AS timeout_unsigned_count,
+            CAST(COALESCE(SUM(CASE WHEN ar.sign_type = 'NORMAL' THEN 1 ELSE 0 END), 0) AS SIGNED) AS normal_count,
+            CAST(COALESCE(SUM(CASE WHEN ar.sign_type = 'MAKEUP' THEN 1 ELSE 0 END), 0) AS SIGNED) AS makeup_count,
+            ROUND(
+                CASE
+                    WHEN COUNT(ar.id) = 0 THEN 0
+                    ELSE COALESCE(SUM(CASE WHEN ar.status = 'SIGNED' THEN 1 ELSE 0 END), 0) * 100.0 / COUNT(ar.id)
+                END,
+                2
+            ) AS attendance_rate
+        FROM attendance_task t
+        INNER JOIN class_info c ON c.id = t.class_id
+        LEFT JOIN attendance_record ar ON ar.task_id = t.id
+        WHERE t.id = #{taskId}
+          AND t.status = 'NORMAL'
+        GROUP BY t.id, t.title, t.class_id, c.class_name
+        LIMIT 1
+    </select>
+
+    <select id="selectClassStatistics" resultMap="ClassStatisticsMap">
+        SELECT
+            c.id AS class_id,
+            c.class_name,
+            c.class_code,
+            c.teacher_id,
+            teacher.real_name AS teacher_name,
+            CAST(COUNT(DISTINCT t.id) AS SIGNED) AS task_count,
+            CAST(COUNT(ar.id) AS SIGNED) AS total_count,
+            CAST(COALESCE(SUM(CASE WHEN ar.status = 'SIGNED' THEN 1 ELSE 0 END), 0) AS SIGNED) AS signed_count,
+            CAST(COALESCE(SUM(CASE WHEN ar.status = 'PENDING' THEN 1 ELSE 0 END), 0) AS SIGNED) AS pending_count,
+            CAST(COALESCE(SUM(CASE WHEN ar.status = 'TIMEOUT_UNSIGNED' THEN 1 ELSE 0 END), 0) AS SIGNED) AS timeout_unsigned_count,
+            CAST(COALESCE(SUM(CASE WHEN ar.sign_type = 'NORMAL' THEN 1 ELSE 0 END), 0) AS SIGNED) AS normal_count,
+            CAST(COALESCE(SUM(CASE WHEN ar.sign_type = 'MAKEUP' THEN 1 ELSE 0 END), 0) AS SIGNED) AS makeup_count,
+            ROUND(
+                CASE
+                    WHEN COUNT(ar.id) = 0 THEN 0
+                    ELSE COALESCE(SUM(CASE WHEN ar.status = 'SIGNED' THEN 1 ELSE 0 END), 0) * 100.0 / COUNT(ar.id)
+                END,
+                2
+            ) AS attendance_rate
+        FROM class_info c
+        INNER JOIN sys_user teacher ON teacher.id = c.teacher_id
+        LEFT JOIN attendance_task t ON t.class_id = c.id AND t.status = 'NORMAL'
+        LEFT JOIN attendance_record ar ON ar.task_id = t.id
+        WHERE c.id = #{classId}
+        GROUP BY c.id, c.class_name, c.class_code, c.teacher_id, teacher.real_name
+        LIMIT 1
+    </select>
+
+    <select id="selectStudentStatistics" resultMap="StudentStatisticsMap">
+        SELECT
+            u.id AS student_id,
+            u.username,
+            u.real_name,
+            u.student_no,
+            CAST(COUNT(ar.id) AS SIGNED) AS total_count,
+            CAST(COALESCE(SUM(CASE WHEN ar.status = 'SIGNED' THEN 1 ELSE 0 END), 0) AS SIGNED) AS signed_count,
+            CAST(COALESCE(SUM(CASE WHEN ar.status = 'PENDING' THEN 1 ELSE 0 END), 0) AS SIGNED) AS pending_count,
+            CAST(COALESCE(SUM(CASE WHEN ar.status = 'TIMEOUT_UNSIGNED' THEN 1 ELSE 0 END), 0) AS SIGNED) AS timeout_unsigned_count,
+            CAST(COALESCE(SUM(CASE WHEN ar.sign_type = 'NORMAL' THEN 1 ELSE 0 END), 0) AS SIGNED) AS normal_count,
+            CAST(COALESCE(SUM(CASE WHEN ar.sign_type = 'MAKEUP' THEN 1 ELSE 0 END), 0) AS SIGNED) AS makeup_count,
+            ROUND(
+                CASE
+                    WHEN COUNT(ar.id) = 0 THEN 0
+                    ELSE COALESCE(SUM(CASE WHEN ar.status = 'SIGNED' THEN 1 ELSE 0 END), 0) * 100.0 / COUNT(ar.id)
+                END,
+                2
+            ) AS attendance_rate
+        FROM sys_user u
+        INNER JOIN sys_role r ON r.id = u.role_id
+        LEFT JOIN (
+            SELECT
+                ar.id,
+                ar.student_id,
+                ar.status,
+                ar.sign_type
+            FROM attendance_record ar
+            INNER JOIN attendance_task t ON t.id = ar.task_id
+            INNER JOIN class_info c ON c.id = t.class_id
+            WHERE t.status = 'NORMAL'
+              <include refid="RoleTaskFilter"/>
+        ) ar ON ar.student_id = u.id
+        WHERE u.id = #{studentId}
+          AND r.role_code = 'STUDENT'
+        GROUP BY u.id, u.username, u.real_name, u.student_no
+        LIMIT 1
+    </select>
+
+    <select id="selectStudentIdByKeyword" resultType="long">
+        SELECT u.id
+        FROM sys_user u
+        INNER JOIN sys_role r ON r.id = u.role_id
+        WHERE r.role_code = 'STUDENT'
+          AND (
+              CAST(u.id AS CHAR) = #{keyword}
+              OR u.student_no = #{keyword}
+              OR u.real_name = #{keyword}
+          )
+        ORDER BY
+            CASE
+                WHEN CAST(u.id AS CHAR) = #{keyword} THEN 1
+                WHEN u.student_no = #{keyword} THEN 2
+                ELSE 3
+            END,
+            u.id
+        LIMIT 1
+    </select>
+
+    <select id="selectStudentAttendanceDetails" resultMap="StudentAttendanceDetailMap">
+        SELECT
+            ar.id AS record_id,
+            t.id AS task_id,
+            t.title AS task_title,
+            t.class_id,
+            c.class_name,
+            t.start_time,
+            t.end_time,
+            ar.status AS record_status,
+            ar.sign_type,
+            ar.sign_time
+        FROM attendance_record ar
+        INNER JOIN attendance_task t ON t.id = ar.task_id
+        INNER JOIN class_info c ON c.id = t.class_id
+        WHERE ar.student_id = #{studentId}
+          AND t.status = 'NORMAL'
+          <include refid="RoleTaskFilter"/>
+        ORDER BY t.start_time DESC, ar.id DESC
+    </select>
+
+    <select id="selectTaskStatusChart" resultMap="ChartItemMap">
+        SELECT 'PENDING' AS name,
+               CAST(COALESCE(SUM(CASE WHEN status = 'PENDING' THEN 1 ELSE 0 END), 0) AS SIGNED) AS value
+        FROM attendance_record
+        WHERE task_id = #{taskId}
+        UNION ALL
+        SELECT 'SIGNED' AS name,
+               CAST(COALESCE(SUM(CASE WHEN status = 'SIGNED' THEN 1 ELSE 0 END), 0) AS SIGNED) AS value
+        FROM attendance_record
+        WHERE task_id = #{taskId}
+        UNION ALL
+        SELECT 'TIMEOUT_UNSIGNED' AS name,
+               CAST(COALESCE(SUM(CASE WHEN status = 'TIMEOUT_UNSIGNED' THEN 1 ELSE 0 END), 0) AS SIGNED) AS value
+        FROM attendance_record
+        WHERE task_id = #{taskId}
+    </select>
+
+    <select id="selectTaskSignTypeChart" resultMap="ChartItemMap">
+        SELECT 'NORMAL' AS name,
+               CAST(COALESCE(SUM(CASE WHEN sign_type = 'NORMAL' THEN 1 ELSE 0 END), 0) AS SIGNED) AS value
+        FROM attendance_record
+        WHERE task_id = #{taskId}
+        UNION ALL
+        SELECT 'MAKEUP' AS name,
+               CAST(COALESCE(SUM(CASE WHEN sign_type = 'MAKEUP' THEN 1 ELSE 0 END), 0) AS SIGNED) AS value
+        FROM attendance_record
+        WHERE task_id = #{taskId}
+    </select>
+
+    <select id="countStudentRecordsInTeacherClasses" resultType="int">
+        SELECT COUNT(*)
+        FROM attendance_record ar
+        INNER JOIN attendance_task t ON t.id = ar.task_id
+        INNER JOIN class_info c ON c.id = t.class_id
+        WHERE ar.student_id = #{studentId}
+          AND t.status = 'NORMAL'
+          AND c.teacher_id = #{teacherId}
+    </select>
+</mapper>

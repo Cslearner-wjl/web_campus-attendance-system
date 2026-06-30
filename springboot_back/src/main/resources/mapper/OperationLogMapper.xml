@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.attendance.mapper.OperationLogMapper">
+
+    <insert id="insertLog" parameterType="com.example.attendance.entity.OperationLog" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO operation_log (
+            operator_id,
+            username,
+            role_code,
+            operation_type,
+            module,
+            request_method,
+            request_uri,
+            request_ip,
+            content,
+            success,
+            error_msg
+        ) VALUES (
+            #{operatorId},
+            #{username},
+            #{roleCode},
+            #{operationType},
+            #{module},
+            #{requestMethod},
+            #{requestUri},
+            #{requestIp},
+            #{content},
+            #{success},
+            #{errorMsg}
+        )
+    </insert>
+</mapper>

@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.attendance.mapper.SysUserMapper">
+
+    <resultMap id="SysUserWithRoleMap" type="com.example.attendance.entity.SysUser">
+        <id property="id" column="id"/>
+        <result property="username" column="username"/>
+        <result property="password" column="password"/>
+        <result property="realName" column="real_name"/>
+        <result property="roleId" column="role_id"/>
+        <result property="roleCode" column="role_code"/>
+        <result property="roleName" column="role_name"/>
+        <result property="studentNo" column="student_no"/>
+        <result property="phone" column="phone"/>
+        <result property="email" column="email"/>
+        <result property="status" column="status"/>
+        <result property="lastLoginTime" column="last_login_time"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <resultMap id="UserVOMap" type="com.example.attendance.vo.UserVO">
+        <id property="id" column="id"/>
+        <result property="username" column="username"/>
+        <result property="realName" column="real_name"/>
+        <result property="roleId" column="role_id"/>
+        <result property="roleCode" column="role_code"/>
+        <result property="roleName" column="role_name"/>
+        <result property="studentNo" column="student_no"/>
+        <result property="phone" column="phone"/>
+        <result property="email" column="email"/>
+        <result property="status" column="status"/>
+        <result property="lastLoginTime" column="last_login_time"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="UserWithRoleColumns">
+        u.id,
+        u.username,
+        u.password,
+        u.real_name,
+        u.role_id,
+        r.role_code,
+        r.role_name,
+        u.student_no,
+        u.phone,
+        u.email,
+        u.status,
+        u.last_login_time,
+        u.create_time,
+        u.update_time
+    </sql>
+
+    <sql id="UserFilter">
+        <where>
+            <if test="query != null and query.username != null and query.username != ''">
+                AND u.username LIKE CONCAT('%', #{query.username}, '%')
+            </if>
+            <if test="query != null and query.realName != null and query.realName != ''">
+                AND u.real_name LIKE CONCAT('%', #{query.realName}, '%')
+            </if>
+            <if test="query != null and query.roleCode != null and query.roleCode != ''">
+                AND r.role_code = #{query.roleCode}
+            </if>
+            <if test="query != null and query.status != null">
+                AND u.status = #{query.status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectByIdWithRole" resultMap="SysUserWithRoleMap">
+        SELECT
+            <include refid="UserWithRoleColumns"/>
+        FROM sys_user u
+        INNER JOIN sys_role r ON r.id = u.role_id
+        WHERE u.id = #{id}
+        LIMIT 1
+    </select>
+
+    <select id="selectByUsernameWithRole" resultMap="SysUserWithRoleMap">
+        SELECT
+            <include refid="UserWithRoleColumns"/>
+        FROM sys_user u
+        INNER JOIN sys_role r ON r.id = u.role_id
+        WHERE u.username = #{username}
+        LIMIT 1
+    </select>
+
+    <select id="selectPage" resultMap="UserVOMap">
+        SELECT
+            u.id,
+            u.username,
+            u.real_name,
+            u.role_id,
+            r.role_code,
+            r.role_name,
+            u.student_no,
+            u.phone,
+            u.email,
+            u.status,
+            u.last_login_time,
+            u.create_time,
+            u.update_time
+        FROM sys_user u
+        INNER JOIN sys_role r ON r.id = u.role_id
+        <include refid="UserFilter"/>
+        ORDER BY u.id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        FROM sys_user u
+        INNER JOIN sys_role r ON r.id = u.role_id
+        <include refid="UserFilter"/>
+    </select>
+
+    <select id="countByUsername" resultType="int">
+        SELECT COUNT(*)
+        FROM sys_user
+        WHERE username = #{username}
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="countByStudentNo" resultType="int">
+        SELECT COUNT(*)
+        FROM sys_user
+        WHERE student_no = #{studentNo}
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <insert id="insertUser" parameterType="com.example.attendance.entity.SysUser" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_user (
+            username,
+            password,
+            real_name,
+            role_id,
+            student_no,
+            phone,
+            email,
+            status
+        ) VALUES (
+            #{username},
+            #{password},
+            #{realName},
+            #{roleId},
+            #{studentNo},
+            #{phone},
+            #{email},
+            #{status}
+        )
+    </insert>
+
+    <update id="updateUser" parameterType="com.example.attendance.entity.SysUser">
+        UPDATE sys_user
+        SET
+            username = #{username},
+            <if test="password != null and password != ''">
+                password = #{password},
+            </if>
+            real_name = #{realName},
+            role_id = #{roleId},
+            student_no = #{studentNo},
+            phone = #{phone},
+            email = #{email},
+            status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE sys_user
+        SET status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateLastLoginTime">
+        UPDATE sys_user
+        SET last_login_time = NOW()
+        WHERE id = #{id}
+    </update>
+</mapper>

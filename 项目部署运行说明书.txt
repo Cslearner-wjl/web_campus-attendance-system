@@ -1,0 +1,280 @@
+校园考勤签到管理系统部署运行说明书
+
+一、提交目录
+
+提交文件夹名称：
+
+    1023004612_吴家乐
+
+目录结构：
+
+    1023004612_吴家乐/
+    ├── springboot_back/          Spring Boot 后端源码
+    ├── vue_front/                Vue3 前端源码
+    ├── database.sql              MySQL 建表和初始化数据脚本
+    ├── 项目部署运行说明书.txt
+    └── 课程大作业报告文档.docx
+
+说明：提交包中不包含 node_modules、dist、target、运行日志、IDE 配置和 Git 仓库文件。运行前请按本文档安装依赖并启动服务。
+
+
+二、运行环境
+
+1. 后端环境
+
+    JDK 17 或以上
+    Maven 3.8 或以上
+    Spring Boot 3.2.12
+    MyBatis 3
+
+2. 前端环境
+
+    Node.js 18 或以上
+    npm
+    Vue3
+    Vite
+    Element Plus
+
+3. 数据库环境
+
+    MySQL 8.0 或以上
+    字符集建议使用 utf8mb4
+
+4. 默认端口
+
+    后端：http://localhost:8080
+    前端：http://localhost:5173
+
+5. 默认数据库
+
+    数据库名：attendance_system
+    默认连接配置文件：springboot_back/src/main/resources/application.yml
+
+当前后端数据库配置：
+
+    url: jdbc:mysql://localhost:3306/attendance_system?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+
+如果本机 MySQL 用户名或密码不同，建议通过环境变量指定，避免把个人数据库密码写入源码：
+
+    $env:DB_USERNAME='root'
+    $env:DB_PASSWORD='你的MySQL密码'
+
+
+三、数据库导入
+
+1. 打开 PowerShell，进入提交目录所在位置，例如：
+
+    cd D:\Users\20742\Desktop\web大作业
+
+2. 执行数据库脚本：
+
+    mysql -u root -p < 1023004612_吴家乐\database.sql
+
+3. 验证导入结果：
+
+    mysql -u root -p
+    USE attendance_system;
+    SHOW TABLES;
+
+正常情况下应能看到以下核心表：
+
+    sys_role
+    sys_user
+    class_info
+    class_member
+    attendance_task
+    attendance_record
+    makeup_application
+    operation_log
+
+database.sql 会自动创建 attendance_system 数据库，并初始化角色、用户、班级、班级成员、考勤任务、签到记录、补签申请和操作日志演示数据。
+
+
+四、后端启动
+
+1. 进入后端目录：
+
+    cd D:\Users\20742\Desktop\web大作业\1023004612_吴家乐\springboot_back
+
+2. 检查 Java 版本：
+
+    java -version
+    mvn -v
+
+注意：本项目使用 Spring Boot 3，必须使用 JDK 17 或以上。若 mvn -v 显示 Maven 正在使用 JDK 8，请先切换 JAVA_HOME，例如：
+
+    $env:JAVA_HOME='D:\java\jdk-21.0.7'
+    $env:Path="$env:JAVA_HOME\bin;$env:Path"
+
+实际路径请改为本机 JDK 17 或更高版本安装目录。
+
+3. 编译后端：
+
+    mvn clean package
+
+4. 启动后端，任选一种方式：
+
+    mvn spring-boot:run 或者 java -jar target\attendance-backend-0.0.1-SNAPSHOT.jar
+
+5. 验证后端：
+
+    http://localhost:8080/api/public/ping
+
+预期返回统一 JSON 结构，code 为 200，data.status 为 UP。
+
+
+五、前端启动
+
+1. 进入前端目录：
+
+    cd D:\Users\20742\Desktop\web大作业\1023004612_吴家乐\vue_front
+
+2. 安装依赖：
+
+    npm ci
+
+3. 启动前端开发服务器：
+
+    npm run dev -- --port 5173
+
+4. 浏览器访问：
+
+    http://localhost:5173
+
+说明：vite.config.js 已配置 /api 代理到 http://localhost:8080，请先启动后端，再启动前端。
+
+5. 如需检查前端构建：
+
+    npm run build
+
+构建成功后会生成 dist 目录。dist 是构建产物，不需要放入最终提交包。
+
+
+六、测试账号
+
+初始化账号密码均为：
+
+    123456
+
+常用演示账号：
+
+| 角色 | 用户名 | 姓名 | 说明 |
+| --- | --- | --- | --- |
+| 系统管理员 | admin | 系统管理员 | 管理全局用户、班级、任务、补签复核和统计 |
+| 考勤管理员 | teacher01 | 耿枫 | 负责软件zy2301 |
+| 考勤管理员 | teacher02 | 刘春 | 负责软件zy2302 |
+| 学生 | 1023004612 | 吴家乐 | 软件zy2301 学生账号 |
+
+数据库中还初始化了多名学生账号，学生用户名为学号，密码均为 123456。
+
+
+七、演示方式
+
+登录：
+    admin / 123456
+    teacher01 / 123456
+    1023004612 / 123456
+
+演示流程：
+
+1. 系统管理员 admin 登录，查看用户管理、班级管理、考勤任务、补签复核和统计分析。
+2. 考勤管理员 teacher01 登录，验证只能管理自己负责的班级、任务和补签初审。
+3. 学生 1023004612 登录，查看个人考勤任务，进行签到或提交补签申请。
+4. teacher01 对学生补签申请进行初审。
+5. admin 对初审通过的补签申请进行复核。
+6. 回到统计分析页面，查看任务统计、班级统计和学生个人统计变化。
+
+主流程：
+
+    考勤管理员创建或查看考勤任务
+    -> 学生在签到时间窗口内签到
+    -> 考勤管理员查看任务记录
+    -> 任务结束后执行结算
+    -> 学生对超时未签到记录提交补签
+    -> 考勤管理员初审
+    -> 系统管理员复核
+    -> 查看统计结果
+
+
+八、关键验收点
+
+部署后建议按以下场景检查：
+
+1. 未登录访问业务接口返回 401。
+2. 学生访问他人考勤数据被拒绝。
+3. 考勤管理员访问非负责班级被拒绝。
+4. 未开始任务不能签到。
+5. 时间窗口内可以签到。
+6. 重复签到会被拒绝。
+7. 超过结束时间后普通签到被拒绝。
+8. 任务结算后 PENDING 记录变为 TIMEOUT_UNSIGNED。
+9. 只有 TIMEOUT_UNSIGNED 记录可以提交补签。
+10. 同一条超时未签到记录不能重复提交补签。
+11. 补签必须先由考勤管理员初审，再由系统管理员复核。
+12. 系统管理员复核通过后，考勤记录变为 SIGNED + MAKEUP。
+13. 任一级驳回后，考勤记录保持 TIMEOUT_UNSIGNED。
+14. 已取消任务不能签到、不能补签、不参与正式统计。
+15. 班级统计、任务统计和学生个人统计结果正确。
+
+
+九、常见问题
+
+1. 后端启动失败，提示数据库连接错误
+
+    检查 MySQL 服务是否启动。
+    检查 database.sql 是否已成功导入。
+    检查 application.yml 中的数据库用户名、密码和端口是否正确。
+
+2. 后端编译失败，提示“无效的标记: --release”
+
+    说明 Maven 正在使用 JDK 8 或更低版本。
+    执行 mvn -v 查看 Maven 使用的 Java 版本。
+    将 JAVA_HOME 切换到 JDK 17 或以上后重新执行 mvn clean package。
+
+3. 前端页面提示网络异常
+
+    先访问 http://localhost:8080/api/public/ping，确认后端已启动。
+    确认前端 vite.config.js 中 /api 代理地址仍为 http://localhost:8080。
+
+4. 登录后接口返回 401
+
+    清理浏览器 localStorage 后重新登录。
+    确认请求头中携带 Authorization: Bearer token。
+
+5. 登录后页面或接口返回 403
+
+    当前账号角色无对应权限。请切换系统管理员、考勤管理员或学生账号分别验证。
+
+6. 三个角色登录态互相覆盖
+
+    可使用 5173、5174、5175 三个不同端口分别登录，或使用不同浏览器的无痕窗口。
+
+7. 前端依赖不存在
+
+    提交包不包含 node_modules。首次运行前请在 vue_front 目录执行 npm install。
+
+8. 后端 target 目录不存在
+
+    提交包不包含 target。首次运行前请在 springboot_back 目录执行 mvn clean package。
+
+
+十、核心访问地址
+
+    后端健康检查：http://localhost:8080/api/public/ping
+    前端默认地址：http://localhost:5173
+
+
+十一、关闭服务
+
+前端和后端均在 PowerShell 中运行时，可在对应窗口按 Ctrl + C 结束服务。
+
+如端口被占用，可查看占用进程：
+
+    netstat -ano | findstr :8080
+    netstat -ano | findstr :5173
+
+确认是本项目进程后，可结束对应 PID：
+
+    taskkill /PID 进程号 /F

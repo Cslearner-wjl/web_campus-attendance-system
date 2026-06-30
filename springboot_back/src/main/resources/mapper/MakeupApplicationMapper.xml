@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.attendance.mapper.MakeupApplicationMapper">
+
+    <resultMap id="MakeupApplicationVOMap" type="com.example.attendance.vo.MakeupApplicationVO">
+        <id property="id" column="id"/>
+        <result property="recordId" column="record_id"/>
+        <result property="taskId" column="task_id"/>
+        <result property="taskTitle" column="task_title"/>
+        <result property="classId" column="class_id"/>
+        <result property="className" column="class_name"/>
+        <result property="startTime" column="start_time"/>
+        <result property="endTime" column="end_time"/>
+        <result property="taskStatus" column="task_status"/>
+        <result property="studentId" column="student_id"/>
+        <result property="studentUsername" column="student_username"/>
+        <result property="studentName" column="student_name"/>
+        <result property="studentNo" column="student_no"/>
+        <result property="recordStatus" column="record_status"/>
+        <result property="signType" column="sign_type"/>
+        <result property="signTime" column="sign_time"/>
+        <result property="applicationReason" column="application_reason"/>
+        <result property="proofUrl" column="proof_url"/>
+        <result property="auditStatus" column="audit_status"/>
+        <result property="teacherAuditorId" column="teacher_auditor_id"/>
+        <result property="teacherAuditorName" column="teacher_auditor_name"/>
+        <result property="teacherAuditTime" column="teacher_audit_time"/>
+        <result property="teacherAuditRemark" column="teacher_audit_remark"/>
+        <result property="adminAuditorId" column="admin_auditor_id"/>
+        <result property="adminAuditorName" column="admin_auditor_name"/>
+        <result property="adminAuditTime" column="admin_audit_time"/>
+        <result property="adminAuditRemark" column="admin_audit_remark"/>
+        <result property="rejectReason" column="reject_reason"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="MakeupVOColumns">
+        ma.id,
+        ma.record_id,
+        ma.task_id,
+        t.title AS task_title,
+        t.class_id,
+        c.class_name,
+        t.start_time,
+        t.end_time,
+        t.status AS task_status,
+        ma.student_id,
+        student.username AS student_username,
+        student.real_name AS student_name,
+        student.student_no,
+        ar.status AS record_status,
+        ar.sign_type,
+        ar.sign_time,
+        ma.application_reason,
+        ma.proof_url,
+        ma.audit_status,
+        ma.teacher_auditor_id,
+        teacher.real_name AS teacher_auditor_name,
+        ma.teacher_audit_time,
+        ma.teacher_audit_remark,
+        ma.admin_auditor_id,
+        admin.real_name AS admin_auditor_name,
+        ma.admin_audit_time,
+        ma.admin_audit_remark,
+        ma.reject_reason,
+        ma.create_time,
+        ma.update_time
+    </sql>
+
+    <sql id="MakeupJoins">
+        FROM makeup_application ma
+        INNER JOIN attendance_record ar ON ar.id = ma.record_id
+        INNER JOIN attendance_task t ON t.id = ma.task_id
+        INNER JOIN class_info c ON c.id = t.class_id
+        INNER JOIN sys_user student ON student.id = ma.student_id
+        LEFT JOIN sys_user teacher ON teacher.id = ma.teacher_auditor_id
+        LEFT JOIN sys_user admin ON admin.id = ma.admin_auditor_id
+    </sql>
+
+    <sql id="MakeupFilter">
+        <where>
+            <if test="query != null and query.taskId != null">
+                AND ma.task_id = #{query.taskId}
+            </if>
+            <if test="query != null and query.classId != null">
+                AND t.class_id = #{query.classId}
+            </if>
+            <if test="query != null and query.studentId != null">
+                AND ma.student_id = #{query.studentId}
+            </if>
+            <if test="query != null and query.auditStatus != null and query.auditStatus != ''">
+                AND ma.audit_status = #{query.auditStatus}
+            </if>
+            <if test="query != null and query.studentKeyword != null and query.studentKeyword != ''">
+                AND (
+                    student.username LIKE CONCAT('%', #{query.studentKeyword}, '%')
+                    OR student.real_name LIKE CONCAT('%', #{query.studentKeyword}, '%')
+                    OR student.student_no LIKE CONCAT('%', #{query.studentKeyword}, '%')
+                )
+            </if>
+            <if test="query != null and query.taskTitle != null and query.taskTitle != ''">
+                AND t.title LIKE CONCAT('%', #{query.taskTitle}, '%')
+            </if>
+            <if test="currentRoleCode == 'STUDENT'">
+                AND ma.student_id = #{currentUserId}
+            </if>
+            <if test="currentRoleCode == 'TEACHER'">
+                AND c.teacher_id = #{currentUserId}
+            </if>
+        </where>
+    </sql>
+
+    <insert id="insertApplication" parameterType="com.example.attendance.entity.MakeupApplication" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO makeup_application (
+            record_id,
+            task_id,
+            student_id,
+            application_reason,
+            proof_url,
+            audit_status
+        ) VALUES (
+            #{recordId},
+            #{taskId},
+            #{studentId},
+            #{applicationReason},
+            #{proofUrl},
+            'TEACHER_PENDING'
+        )
+    </insert>
+
+    <select id="countByRecordIdAndStudentId" resultType="int">
+        SELECT COUNT(*)
+        FROM makeup_application
+        WHERE record_id = #{recordId}
+          AND student_id = #{studentId}
+    </select>
+
+    <select id="selectById" resultMap="MakeupApplicationVOMap">
+        SELECT
+            <include refid="MakeupVOColumns"/>
+        <include refid="MakeupJoins"/>
+        WHERE ma.id = #{id}
+        LIMIT 1
+    </select>
+
+    <select id="selectPage" resultMap="MakeupApplicationVOMap">
+        SELECT
+            <include refid="MakeupVOColumns"/>
+        <include refid="MakeupJoins"/>
+        <include refid="MakeupFilter"/>
+        ORDER BY ma.create_time DESC, ma.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        <include refid="MakeupJoins"/>
+        <include refid="MakeupFilter"/>
+    </select>
+
+    <update id="approveByTeacher">
+        UPDATE makeup_application
+        SET audit_status = 'ADMIN_PENDING',
+            teacher_auditor_id = #{teacherAuditorId},
+            teacher_audit_time = NOW(),
+            teacher_audit_remark = #{teacherAuditRemark},
+            reject_reason = NULL
+        WHERE id = #{id}
+          AND audit_status = 'TEACHER_PENDING'
+    </update>
+
+    <update id="rejectByTeacher">
+        UPDATE makeup_application
+        SET audit_status = 'TEACHER_REJECTED',
+            teacher_auditor_id = #{teacherAuditorId},
+            teacher_audit_time = NOW(),
+            teacher_audit_remark = #{teacherAuditRemark},
+            reject_reason = #{rejectReason}
+        WHERE id = #{id}
+          AND audit_status = 'TEACHER_PENDING'
+    </update>
+
+    <update id="approveByAdmin">
+        UPDATE makeup_application
+        SET audit_status = 'ADMIN_APPROVED',
+            admin_auditor_id = #{adminAuditorId},
+            admin_audit_time = NOW(),
+            admin_audit_remark = #{adminAuditRemark},
+            reject_reason = NULL
+        WHERE id = #{id}
+          AND audit_status = 'ADMIN_PENDING'
+    </update>
+
+    <update id="rejectByAdmin">
+        UPDATE makeup_application
+        SET audit_status = 'ADMIN_REJECTED',
+            admin_auditor_id = #{adminAuditorId},
+            admin_audit_time = NOW(),
+            admin_audit_remark = #{adminAuditRemark},
+            reject_reason = #{rejectReason}
+        WHERE id = #{id}
+          AND audit_status = 'ADMIN_PENDING'
+    </update>
+</mapper>
